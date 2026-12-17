@@ -32,7 +32,7 @@ export default function DashboardScreen({ organizationId, onNewAudit }) {
             .from("company_cnpjs")
             .select("*")
             .eq("org_id", organizationId)
-            .order("created_at", { ascending: false }),
+            .order("criado_em", { ascending: false }),
           supabase
             .from("audit_trail_events")
             .select("*")
