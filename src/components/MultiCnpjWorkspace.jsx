@@ -123,7 +123,7 @@ export default function MultiCnpjWorkspace({
         .from('company_cnpjs')
         .select('*')
         .eq('org_id', organizationId)
-        .order('created_at', { ascending: false });
+        .order('criado_em', { ascending: false });
 
       if (!active) return;
       setLoading(false);
