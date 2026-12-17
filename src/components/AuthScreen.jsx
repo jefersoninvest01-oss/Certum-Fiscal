@@ -29,10 +29,13 @@ export default function AuthScreen({
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [infoMsg, setInfoMsg] = useState('');
+  const planLabel = { EMPRESA_PRO: 'Empresa Pro — R$ 297/mês', ESCRITORIO_CONTABIL: 'Escritório Contábil — R$ 797/mês', ENTERPRISE: 'Enterprise — R$ 1.897/mês' }[selectedPlan] || selectedPlan;
 
   async function handleSubmit(e) {
     e.preventDefault();
     setErrorMsg('');
+    setInfoMsg('');
 
     if (!email.trim() || !password.trim()) {
       setErrorMsg('Preencha seu e-mail corporativo e senha.');
@@ -63,6 +66,11 @@ export default function AuthScreen({
         const { data: authData, error: signUpError } = await supabase.auth.signUp({ email: email.trim(), password });
         if (signUpError) throw signUpError;
 
+        if (!authData?.session) {
+          setMode('login');
+          setInfoMsg('Conta criada. Confirme seu e-mail pelo link enviado e depois entre aqui para ativar o trial de 7 dias.');
+          return;
+        }
         const userId = authData?.user?.id;
         let orgRecord = null;
 
@@ -87,7 +95,7 @@ export default function AuthScreen({
         onAuthSuccess({ user: loginData.user, organization: orgRecord || { id: null, name: loginData.user.email, plan_tier: selectedPlan, trial_days_left: 7 } });
       }
     } catch (err) {
-      setErrorMsg(err.message || 'Não foi possível concluir a autenticação. Verifique seus dados.');
+      setErrorMsg(String(err.message || '').toLowerCase().includes('email not confirmed') ? 'E-mail ainda não confirmado. Abra o link enviado para sua caixa de entrada e tente entrar novamente.' : (err.message || 'Não foi possível concluir a autenticação. Verifique seus dados.'));
     } finally {
       setLoading(false);
     }
@@ -101,7 +109,7 @@ export default function AuthScreen({
         </button>
 
         <div style={{ marginBottom: '1.25rem' }}>
-          <span className="badge badge-success" style={{ marginBottom: '0.5rem' }}><ShieldCheck size={13} aria-hidden="true" /> 7 Dias Grátis • Sem Cartão de Crédito</span>
+          <span className="badge badge-success" style={{ marginBottom: '0.5rem' }}><ShieldCheck size={13} aria-hidden="true" /> 7 Dias Grátis • Sem Cartão de Crédito • {planLabel}</span>
           <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-main)' }}>{mode === 'signup' ? 'Ativar Conta Corporativa Certum Fiscal' : 'Acessar Workspace Auditado'}</h2>
           <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>{mode === 'signup' ? 'Audite XMLs ilimitados, gerencie múltiplos CNPJs e emita laudos com Hash SHA-256.' : 'Entre com suas credenciais para acessar sua carteira de CNPJs e laudos salvos.'}</p>
         </div>
@@ -111,6 +119,7 @@ export default function AuthScreen({
           <button type="button" onClick={() => { setMode('login'); setErrorMsg(''); }} style={{ padding: '0.5rem', borderRadius: '4px', border: 'none', fontWeight: 600, fontSize: '0.85rem', cursor: 'pointer', background: mode === 'login' ? '#ffffff' : 'transparent', color: mode === 'login' ? 'var(--text-main)' : 'var(--text-secondary)', boxShadow: mode === 'login' ? 'var(--shadow-sm)' : 'none' }}>Já Tenho Conta</button>
         </div>
 
+        {infoMsg && <div role="status" style={{ padding: '0.7rem 0.9rem', borderRadius: 'var(--radius-sm)', background: 'var(--success-soft)', color: 'var(--success)', fontSize: '0.83rem', fontWeight: 600, marginBottom: '1rem' }}>{infoMsg}</div>}
         {errorMsg && <div role="alert" style={{ padding: '0.7rem 0.9rem', borderRadius: 'var(--radius-sm)', background: 'var(--danger-soft)', color: 'var(--danger)', fontSize: '0.83rem', fontWeight: 600, marginBottom: '1rem' }}>{errorMsg}</div>}
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.95rem' }}>

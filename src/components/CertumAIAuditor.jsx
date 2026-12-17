@@ -12,6 +12,12 @@ import { formatBRLFromCents } from '../engine/xmlParser';
 
 const LOCAL_LEGAL_BASE = [
   {
+    keywords: ['2027', 'cbs', 'virada'],
+    title: 'Virada de 2027: CBS cheia e fim de PIS/Cofins',
+    citation: 'EC 132/2023, Art. 126 do ADCT e LC 214/2025',
+    rule: 'Em 2027, PIS e Cofins são extintos e a CBS passa a ser cobrada pela alíquota de referência estimada de 8,8%, com IBS inicial de 0,1% nesta simulação. O valor exibido no Certum já é líquido dos créditos estimados informados nos parâmetros; para Lucro Real, mapear créditos de insumos, energia, frete e serviços é decisivo para não superestimar a carga.',
+  },
+  {
     keywords: ['split', 'caixa', 'pix', 'cartao', 'retencao', 'giro', 'pagamento'],
     title: 'Split Payment & Liquidação Financeira',
     citation: 'LC 214/2025, Arts. 31 a 35 (Recolhimento na Liquidação Financeira)',
@@ -173,6 +179,9 @@ export default function CertumAIAuditor({
       )
       .join('\n');
 
+    if (qLower.includes('2027') || qLower.includes('cbs') || qLower.includes('virada')) {
+      return `Na NF-e #${nfNumber}, a Virada de 2027 estimada é ${safeBRL(taxAnalysis.summary.total2027NetTaxCents)} (CBS 8,8% + IBS 0,1%, líquida dos créditos estimados), contra ${currentTax} hoje e ${fullNetTax} no regime pleno.`;
+    }
     if (qLower.includes('split') || qLower.includes('caixa') || qLower.includes('giro')) {
       return `Na NF-e #${nfNumber} (valor base ${totalBase}), com ${digitalShare}% de liquidação eletrônica, o Split Payment reterá automaticamente ${splitRetained} no ato do pagamento, liberando ${netCash} líquidos no seu caixa imediato.`;
     }

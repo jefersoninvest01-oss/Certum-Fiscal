@@ -78,7 +78,7 @@ export default function MultiCnpjWorkspace({
   selectedCompany,
   onSelectCompany,
 }) {
-  const [companies, setCompanies] = useState(DEMO_COMPANIES);
+  const [companies, setCompanies] = useState(() => { try { const saved = JSON.parse(localStorage.getItem('certum-demo-companies') || 'null'); return Array.isArray(saved) && saved.length ? saved : DEMO_COMPANIES; } catch { return DEMO_COMPANIES; } });
   const [searchTerm, setSearchTerm] = useState('');
   const [isAdding, setIsAdding] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -126,13 +126,12 @@ export default function MultiCnpjWorkspace({
       if (!active) return;
       setLoading(false);
 
-      if (!error && Array.isArray(data) && data.length > 0) {
+      if (!error && Array.isArray(data)) {
         setCompanies(data);
-        if (!selectedCompanyRef.current) {
-          onSelectCompanyRef.current?.(data[0]);
-        }
-      } else if (!selectedCompanyRef.current && DEMO_COMPANIES.length > 0) {
-        onSelectCompanyRef.current?.(DEMO_COMPANIES[0]);
+        if (data.length > 0 && !selectedCompanyRef.current) onSelectCompanyRef.current?.(data[0]);
+        if (data.length === 0) setFeedback('Nenhum CNPJ cadastrado ainda nesta conta. Cadastre o primeiro para salvar na nuvem.');
+      } else if (error) {
+        setFeedback(`Não foi possível carregar seus CNPJs: ${error.message}`);
       }
     }
 
@@ -192,7 +191,7 @@ export default function MultiCnpjWorkspace({
         onSelectCompany(data);
       }
     } else {
-      setCompanies((prev) => [newRecord, ...prev]);
+      setCompanies((prev) => { const updated=[newRecord, ...prev]; try { localStorage.setItem('certum-demo-companies', JSON.stringify(updated)); } catch {} return updated; });
       onSelectCompany(newRecord);
     }
 
@@ -218,6 +217,7 @@ export default function MultiCnpjWorkspace({
 
     const updated = companies.filter((c) => c.id !== id);
     setCompanies(updated);
+    if (!organizationId) { try { localStorage.setItem('certum-demo-companies', JSON.stringify(updated)); } catch {} }
     if (selectedCompany?.id === id && updated.length > 0) {
       onSelectCompany(updated[0]);
     }
@@ -251,7 +251,7 @@ export default function MultiCnpjWorkspace({
               Workspace Multi-CNPJ (Carteira Auditada)
             </h3>
             <span className="badge badge-info">
-              <Shield size={12} aria-hidden="true" /> Isolamento RLS
+              <Shield size={12} aria-hidden="true" /> {organizationId ? 'Conta logada' : 'Demonstração local'}
             </span>
           </div>
           <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>

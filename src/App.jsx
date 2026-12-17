@@ -511,9 +511,9 @@ export default function App() {
           .replace(",", "."),
       );
 
-      const supabaseUrl = "https://qrwireqacmzdrslrxhrk.supabase.co";
-      const anonKey =
-        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFyd2lyZXFhY216ZHJzbHJ4aHJrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5Mzk5NDYsImV4cCI6MjExMjUxNTk0Nn0.tvbQ8wKlv5u-LfXwhdaLi_el-Jk_iT8_G_sP0mqJXNY";
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+      if (!supabaseUrl || !anonKey) throw new Error("Checkout ainda não configurado. Fale com a equipe para ativar o plano.");
 
       const response = await fetch(
         `${supabaseUrl}/functions/v1/create-mercadopago-preference`,
@@ -697,6 +697,8 @@ export default function App() {
                   {sessionData.organization?.corporate_name ||
                     sessionData.organization?.name ||
                     sessionData.user?.email}
+                  {sessionData.organization?.plan_tier ? ` • ${sessionData.organization.plan_tier}` : ""}
+                  {sessionData.organization?.subscription_status ? ` • ${sessionData.organization.subscription_status}` : " • Trial 7 dias"}
                 </span>
                 <button
                   type="button"

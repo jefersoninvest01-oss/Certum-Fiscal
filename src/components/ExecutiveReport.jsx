@@ -20,6 +20,24 @@ export default function ExecutiveReport({
   }
 
 
+  const handleExportCSV = () => {
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = [
+      ['NF-e', parsedNFe.ide.nNF], ['Emitente', parsedNFe.emitter.name], ['CNPJ emitente', parsedNFe.emitter.cnpj],
+      ['Carga atual (centavos)', taxAnalysis.summary.totalCurrentTaxCents],
+      ['Virada 2027 estimada (centavos)', taxAnalysis.summary.total2027NetTaxCents],
+      ['Regime pleno estimado (centavos)', taxAnalysis.summary.totalFullNetTaxCents],
+      ['Preco sugerido (centavos)', financialSimulation.pricing.suggestedTotalPriceCents],
+      ['Hash SHA-256', gatekeeperReport.signatureHash], [],
+      ['Item','Descricao','NCM','CFOP','Base (centavos)','Preco sugerido unitario (centavos)'],
+      ...taxAnalysis.items.map((item) => { const pr = financialSimulation.pricing.itemPricing?.find((x) => x.nItem === item.nItem); return [item.nItem, item.xProd, item.ncm, item.cfop, item.netBaseCents, pr?.suggestedUnitPriceCents ?? '']; }),
+    ];
+    const blob = new Blob(['\uFEFF' + rows.map((r) => r.map(esc).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob); const a = document.createElement('a');
+    a.href = url; a.download = `certum-nfe-${parsedNFe.ide.nNF}.csv`; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   // 👇 FUNÇÃO DO PDF EXECUTIVO COM PADRÃO FORMAL 👇
   const handlePrintPDF = () => {
     const printWindow = window.open("", "", "height=900,width=800");
@@ -119,21 +137,21 @@ export default function ExecutiveReport({
           <tr>
             <td><strong>Margem Líquida (%)</strong></td>
             <td class="num">${(financialSimulation.profitability.currentNetMargin * 100).toFixed(2)}%</td>
-            <td class="num" colspan="2" style="color: #ef4444; font-weight: bold;">
+            <td class="num">-</td><td class="num" style="color: #ef4444; font-weight: bold;">
               ${(financialSimulation.profitability.postReformNetMargin * 100).toFixed(2)}% (Sem reajuste)
             </td>
           </tr>
           <tr>
             <td><strong>Retenção via Split Payment</strong></td>
             <td class="num">-</td>
-            <td class="num" colspan="2" style="color: #f59e0b; font-weight: bold;">
+            <td class="num">-</td><td class="num" style="color: #f59e0b; font-weight: bold;">
               ${formatBRLFromCents(financialSimulation.cashflow.splitRetentionCents)}
             </td>
           </tr>
           <tr style="background: #eff6ff;">
             <td><strong>Preço de Venda Sugerido</strong></td>
             <td class="num">${formatBRLFromCents(financialSimulation.pricing.currentTotalPriceCents)}</td>
-            <td class="num" colspan="2" style="color: #2563eb; font-weight: bold;">
+            <td class="num">-</td><td class="num" style="color: #2563eb; font-weight: bold;">
               ${formatBRLFromCents(financialSimulation.pricing.suggestedTotalPriceCents)} (+${financialSimulation.pricing.priceAdjustmentPercent.toFixed(2)}%)
             </td>
           </tr>
@@ -266,11 +284,12 @@ export default function ExecutiveReport({
             style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}
           >
             <Printer size={16} aria-hidden="true" />
-            Gerar PDF Executivo
+            Imprimir / Salvar PDF
           </button>
 
           <button
             type="button"
+            onClick={handleExportCSV}
             className="btn btn-outline"
             style={{ display: "flex", alignItems: "center", gap: "0.4rem" }}
           >
