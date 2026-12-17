@@ -295,7 +295,7 @@ export default function App() {
         .select("*")
         .eq("owner_id", session.user.id)
         .limit(1)
-        .single()
+        .maybeSingle()
         .then(({ data: org }) => {
           if (active)
             setSessionData({
@@ -473,7 +473,7 @@ export default function App() {
   // ==========================================
 
   function openCheckout(plan) {
-    if (!currentOrgId) {
+    if (!sessionData) {
       setPendingCheckoutPlan(plan);
       setPreselectedPlan(plan.id);
       setAuthModalOpen(true);

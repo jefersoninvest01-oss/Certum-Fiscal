@@ -63,7 +63,7 @@ export default function AuthScreen({
 
     try {
       if (mode === 'signup') {
-        const { data: authData, error: signUpError } = await supabase.auth.signUp({ email: email.trim(), password });
+        const { data: authData, error: signUpError } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { org_name: orgName.trim(), account_type: accountType, plan_tier: selectedPlan } } });
         if (signUpError) throw signUpError;
 
         if (!authData?.session) {
@@ -88,8 +88,14 @@ export default function AuthScreen({
         let orgRecord = null;
 
         if (userId) {
-          const { data: existingOrg } = await supabase.from('tax_organizations').select('*').eq('owner_id', userId).limit(1).single();
+          const { data: existingOrg } = await supabase.from('tax_organizations').select('*').eq('owner_id', userId).limit(1).maybeSingle();
           if (existingOrg) orgRecord = existingOrg;
+          if (!orgRecord) {
+            const meta = loginData.user.user_metadata || {};
+            const { data: createdOrg, error: orgError } = await supabase.from('tax_organizations').insert([{ owner_id: userId, name: meta.org_name || 'Minha Organização', account_type: meta.account_type || accountType, plan_tier: meta.plan_tier || selectedPlan, subscription_status: 'TRIAL_7_DAYS' }]).select().single();
+            if (orgError) throw new Error(`Login ok, mas não consegui criar sua organização: ${orgError.message}`);
+            orgRecord = createdOrg;
+          }
         }
 
         onAuthSuccess({ user: loginData.user, organization: orgRecord || { id: null, name: loginData.user.email, plan_tier: selectedPlan, trial_days_left: 7 } });
