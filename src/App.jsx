@@ -481,7 +481,7 @@ export default function App() {
       return;
     }
     setCheckoutPlan(plan);
-    setCheckoutCnpj(selectedCompany?.cnpj || "");
+    setCheckoutCnpj(selectedCompany && !String(selectedCompany.id).startsWith("demo-") && !String(selectedCompany.id).startsWith("local-") ? selectedCompany.cnpj : "");
     setPaymentMethod("PIX");
     setIsProcessing(false);
   }
