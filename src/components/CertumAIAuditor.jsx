@@ -94,7 +94,7 @@ export default function CertumAIAuditor({
     {
       id: nextMessageId(),
       role: 'assistant',
-      text: 'Olá! Sou o Oráculo Tributário Auditado do Certum Fiscal. Estou conectado aos números certificados pelo Gatekeeper Zero-Erro desta NF-e e à base normativa da EC 132/2023 e LC 214/2025. O que você deseja analisar?',
+      text: 'Olá! Sou o Assistente Tributário do Certum Fiscal. Estou conectado aos números estimados nesta simulação desta NF-e e à base normativa da EC 132/2023 e LC 214/2025. O que você deseja analisar?',
       citation: 'Base Normativa Auditada • LC 214/2025 & EC 132/2023',
     },
   ]);
@@ -190,7 +190,7 @@ export default function CertumAIAuditor({
     }
 
     const sign = deltaCents > 0 ? '+' : '';
-    return `Diagnóstico Certificado da NF-e #${nfNumber} (Selo ${gatekeeperReport.badgeText ?? 'Certificado'}):\n• Carga Atual: ${currentTax} → IVA Pleno Líquido: ${fullNetTax}\n• Retenção Split Payment: ${splitRetained}\n• Preço Sugerido para Blindar Margem: ${suggestedPrice} (${sign}${adjPercent}%)`;
+    return `Diagnóstico estimado da NF-e #${nfNumber} (Selo ${gatekeeperReport.badgeText ?? 'Estimativa'}):\n• Carga Atual: ${currentTax} → IVA Pleno Líquido: ${fullNetTax}\n• Retenção Split Payment: ${splitRetained}\n• Preço Sugerido para Blindar Margem: ${suggestedPrice} (${sign}${adjPercent}%)`;
   }
 
   async function buildDeterministicAuditAnswer(userQuestion) {
@@ -215,7 +215,7 @@ export default function CertumAIAuditor({
     }
 
     return {
-      text: `Fundamentação Normativa (${matchedLegal.title}): ${legalRule}\n\nDica: Selecione uma NF-e de exemplo ou carregue um arquivo .xml acima para eu calcular os valores exatos certificados pelo Gatekeeper Zero-Erro.`,
+      text: `Fundamentação Normativa (${matchedLegal.title}): ${legalRule}\n\nDica: Selecione uma NF-e de exemplo ou carregue um arquivo .xml acima para eu calcular os valores estimados desta simulação.`,
       citation,
     };
   }
@@ -300,7 +300,7 @@ export default function CertumAIAuditor({
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
           <ShieldCheck size={20} aria-hidden="true" />
-          <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Oráculo Tributário Auditado</h2>
+          <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Assistente Tributário</h2>
           {gatekeeperReport?.isCertified && (
             <span
               style={{
@@ -316,7 +316,7 @@ export default function CertumAIAuditor({
               }}
             >
               <Sparkles size={12} aria-hidden="true" />
-              Certificado
+              Estimativa
             </span>
           )}
         </div>

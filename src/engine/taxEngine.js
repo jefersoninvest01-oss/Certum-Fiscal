@@ -15,6 +15,11 @@ export const STANDARD_IBS_SHARE = 0.177; // 17,70%
 export const TRANSITION_CBS_RATE = 0.009; // 0,90%
 export const TRANSITION_IBS_RATE = 0.001; // 0,10%
 
+// Virada de 2027: CBS cheia de referência + IBS inicial (estimativa de planejamento)
+export const RATE_2027_CBS = 0.088; // 8,80%
+export const RATE_2027_IBS = 0.001; // 0,10%
+export const RATE_2027_TOTAL = RATE_2027_CBS + RATE_2027_IBS; // 8,90%
+
 /**
  * Base de regras fiscais determinísticas por prefixo NCM (LC 214/2025)
  */
@@ -111,6 +116,9 @@ export function calculateReformTaxes(parsedNFe, options = {}) {
   let totalTransitionCbsCents = 0;
   let totalTransitionIbsCents = 0;
 
+  let total2027GrossTaxCents = 0;
+  let total2027CreditCents = 0;
+  let total2027NetTaxCents = 0;
   let totalFullIvaGrossCents = 0;
   let totalFullSelectiveCents = 0;
   let totalEstimatedCreditCents = 0;
@@ -128,7 +136,13 @@ export function calculateReformTaxes(parsedNFe, options = {}) {
     const transitionIbsCents = calcCentsRate(baseCents, TRANSITION_IBS_RATE);
     const transitionTotalCents = transitionCbsCents + transitionIbsCents;
 
-    // 3. Regime Pleno Bruto (IBS + CBS + eventual Imposto Seletivo)
+    // 3. Virada de 2027 (CBS 8,8% + IBS 0,1%, respeitando redução do item)
+    const rate2027 = RATE_2027_TOTAL * (1 - classification.reductionPercent / 100);
+    const tax2027GrossCents = calcCentsRate(baseCents, rate2027);
+    const credit2027Cents = calcCentsRate(tax2027GrossCents, inputCreditRatio);
+    const tax2027NetCents = Math.max(0, tax2027GrossCents - credit2027Cents);
+
+    // 4. Regime Pleno Bruto (IBS + CBS + eventual Imposto Seletivo)
     const fullIvaGrossCents = calcCentsRate(baseCents, classification.effectiveIvaRate);
     const fullSelectiveCents = calcCentsRate(baseCents, classification.selectiveRate);
     const fullGrossTotalCents = fullIvaGrossCents + fullSelectiveCents;
@@ -145,6 +159,9 @@ export function calculateReformTaxes(parsedNFe, options = {}) {
     totalCurrentTaxCents += currentTaxCents;
     totalTransitionCbsCents += transitionCbsCents;
     totalTransitionIbsCents += transitionIbsCents;
+    total2027GrossTaxCents += tax2027GrossCents;
+    total2027CreditCents += credit2027Cents;
+    total2027NetTaxCents += tax2027NetCents;
     totalFullIvaGrossCents += fullIvaGrossCents;
     totalFullSelectiveCents += fullSelectiveCents;
     totalEstimatedCreditCents += creditCents;
@@ -158,6 +175,10 @@ export function calculateReformTaxes(parsedNFe, options = {}) {
         transitionCbsCents,
         transitionIbsCents,
         transitionTotalCents,
+        rate2027,
+        tax2027GrossCents,
+        credit2027Cents,
+        tax2027NetCents,
         fullIvaGrossCents,
         fullSelectiveCents,
         fullGrossTotalCents,
@@ -191,6 +212,9 @@ export function calculateReformTaxes(parsedNFe, options = {}) {
       totalTransitionCbsCents,
       totalTransitionIbsCents,
       totalTransitionTaxCents,
+      total2027GrossTaxCents,
+      total2027CreditCents,
+      total2027NetTaxCents,
       totalFullIvaGrossCents,
       totalFullSelectiveCents,
       totalFullGrossTaxCents,

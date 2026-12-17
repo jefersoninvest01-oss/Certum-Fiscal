@@ -38,7 +38,7 @@ const KNOWLEDGE_BASE = [
       'Usar o Certum Fiscal leva 3 passos simples:\n1. Na seção "Raio-X Determinístico de NF-e", arraste um arquivo .xml padrão SEFAZ (ou clique em uma das 3 notas reais de exemplo).\n2. Ajuste os sliders financeiros (Crédito de Insumos, CMV, Despesas Fixas e % Pix/Cartão) conforme a realidade da empresa.\n3. Confira nos 4 cards executivos o impacto na margem, a retenção do Split Payment e o Novo Preço Sugerido, depois baixe o CSV ou PDF.',
   },
   {
-    category: "Gatekeeper Zero-Erro & Segurança",
+    category: "Validações & Segurança",
     keywords: [
       "gatekeeper",
       "14 regras",
@@ -53,7 +53,7 @@ const KNOWLEDGE_BASE = [
       "privacidade",
     ],
     answer:
-      "O Certum Fiscal opera com arquitetura Zero-Erro:\n• Todo o parsing do XML ocorre localmente no seu navegador em centavos inteiros (eliminando falhas de arredondamento).\n• O Gatekeeper valida 14 regras cruzadas (batimento Σ itens === vNF, CFOP × UF, teto de 26,5%, NCMs) e emite um Hash SHA-256 único.\n• No banco de dados, cada escritório ou empresa é isolado por PostgreSQL Row Level Security (RLS).",
+      "O Certum Fiscal usa validações cruzadas:\n• Todo o parsing do XML ocorre localmente no seu navegador em centavos inteiros (eliminando falhas de arredondamento).\n• O Gatekeeper valida 14 regras cruzadas (batimento Σ itens === vNF, CFOP × UF, teto de 26,5%, NCMs) e emite um Hash SHA-256 reproduzível dos dados e parâmetros.\n• No banco de dados, cada escritório ou empresa é isolado por PostgreSQL Row Level Security (RLS).",
   },
   {
     category: "Split Payment & Fluxo de Caixa",

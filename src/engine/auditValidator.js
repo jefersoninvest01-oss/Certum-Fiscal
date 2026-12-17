@@ -2,7 +2,7 @@ import { STANDARD_IVA_RATE, TRANSITION_CBS_RATE as TRANSITION_2026_CBS, TRANSITI
 
 
 async function generateSha256Signature(payloadObject) {
-  const canonicalString = JSON.stringify(payloadObject);
+  const canonicalString = JSON.stringify(payloadObject, Object.keys(payloadObject).sort());
   const encoder = new TextEncoder();
   const data = encoder.encode(canonicalString);
 
@@ -219,10 +219,14 @@ export async function runZeroErrorGatekeeper(parsedNFe, taxAnalysis, financialSi
     emitCnpj: parsedNFe.emitter.cnpj,
     totalNetBaseCents: taxAnalysis.summary.totalNetBaseCents,
     totalCurrentTaxCents: taxAnalysis.summary.totalCurrentTaxCents,
+    total2027NetTaxCents: taxAnalysis.summary.total2027NetTaxCents,
     totalFullNetTaxCents: taxAnalysis.summary.totalFullNetTaxCents,
     suggestedTotalPriceCents: financialSimulation.pricing.suggestedTotalPriceCents,
+    inputCreditRatio: taxAnalysis.parameters?.inputCreditRatio,
+    cmvRatio: financialSimulation.assumptions?.cmvRatio,
+    operatingExpenseRatio: financialSimulation.assumptions?.operatingExpenseRatio,
+    digitalPaymentShare: financialSimulation.assumptions?.digitalPaymentShare,
     passedCount,
-    auditedAt,
   });
 
   return {

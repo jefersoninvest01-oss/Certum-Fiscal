@@ -185,7 +185,7 @@ export default function ExecutiveReport({
 
       <div class="footer">
         <p><strong>Aviso Legal:</strong> Este relatório é um instrumento de simulação analítica de cenários tributários baseados na Reforma Tributária (EC 132/2023 e LC 214/2025). Os cálculos são determinísticos e baseados nos dados inseridos no sistema. Este documento não substitui a consultoria jurídica ou contábil formal.</p>
-        <p>O Certum Fiscal opera em conformidade com a LGPD (Lei Geral de Proteção de Dados). Seus dados são processados localmente no navegador e não são compartilhados com terceiros.</p>
+        <p>Simulação orientativa para planejamento. Confira enquadramento, créditos e alíquotas com seu contador antes de tomar decisão fiscal.</p>
         
         <div class="hash-box">
           <strong>AUTENTICIDADE DIGITAL GATEKEEPER (SHA-256):</strong><br/>
@@ -252,8 +252,8 @@ export default function ExecutiveReport({
               marginTop: "0.25rem",
             }}
           >
-            Diagnóstico certificado da NF-e #{parsedNFe.ide.nNF} •{" "}
-            {selectedCompany?.corporate_name || "Organização"}
+            Diagnóstico estimado da NF-e #{parsedNFe.ide.nNF} •{" "}
+            {parsedNFe.emitter.name || selectedCompany?.corporate_name || "Emitente da NF-e"}
           </p>
         </div>
 
@@ -423,7 +423,7 @@ export default function ExecutiveReport({
         }}
       >
         <CheckCircle2 size={16} />
-        Autenticado via Gatekeeper Zero-Erro • Hash:{" "}
+        Hash SHA-256 reproduzível dos dados e parâmetros • Hash:{" "}
         {gatekeeperReport.signatureHash}
       </div>
     </div>

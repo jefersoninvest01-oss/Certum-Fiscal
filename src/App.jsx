@@ -94,13 +94,13 @@ const PLANS = [
     period: "/mês",
     subtitle: "Canal multiplicador para auditar toda a carteira de clientes.",
     highlight: true,
-    badge: "Mais Escolhido • Alto ROI",
+    badge: "Para escritórios contábeis",
     features: [
       "Até 80 CNPJs de clientes no Workspace",
-      "Trilha de Auditoria Imutável (Append-Only) + RLS",
+      "Histórico de auditorias + isolamento por conta (RLS)",
       "Laudos Executivos com parecer técnico e SHA-256",
       "Diagnóstico Simples Nacional (Por Dentro vs. Por Fora)",
-      "Oráculo IA com Aprendizado Contínuo",
+      "Assistente tributário com base normativa",
       "Acesso ao Programa Parceiro (30% comissão recorrente)",
     ],
   },
@@ -722,7 +722,7 @@ export default function App() {
                   }}
                 >
                   <ShieldCheck size={14} /> LGPD
-                  <Building2 size={14} /> Dados no Brasil
+                  <Building2 size={14} /> Simulação orientativa
                 </div>
                 <button
                   type="button"
@@ -803,7 +803,7 @@ export default function App() {
                   animation: "pulse 1.5s infinite",
                 }}
               />
-              +12.450 XMLs auditados na última semana
+              Demonstração com NF-e de exemplo ou XML da sua empresa
             </div>
 
             <h1
@@ -826,7 +826,7 @@ export default function App() {
                 marginBottom: "1.5rem",
               }}
             >
-              Arraste uma NF-e real (.xml) e receba a auditoria matemática exata
+              Arraste uma NF-e real (.xml) e receba uma simulação detalhada
               em centavos inteiros: extinção de PIS/COFINS e entrada da CBS
               cheia (8,8%) em 2027, retenção do Split Payment e o Novo Preço de
               Venda Sugerido item a item.
@@ -915,8 +915,7 @@ export default function App() {
                         marginTop: "0.25rem",
                       }}
                     >
-                      Processamento 100% no navegador em centavos inteiros. Seus
-                      dados fiscais não vazam para terceiros.
+                      Cálculo em centavos inteiros no navegador nesta simulação. Valide o resultado com seu contador antes de decidir.
                     </p>
                   </div>
                   {gatekeeper && (
@@ -1610,7 +1609,7 @@ export default function App() {
                         marginTop: "0.3rem",
                       }}
                     >
-                      Virada 2027 (CBS 8,8%):{" "}
+                      Virada 2027 estimada (CBS 8,8% + IBS 0,1%, líquida de créditos):{" "}
                       {formatBRLFromCents(summary.total2027NetTaxCents)}
                     </div>
                     <div
@@ -2034,7 +2033,7 @@ export default function App() {
                     <span>
                       {profit.marginErosionPoints < 0
                         ? `Atenção: Sem o reajuste de preço, sua margem sofrerá uma erosão de ${Math.abs(profit.marginErosionPoints).toFixed(2)} pontos percentuais.`
-                        : `Boa notícia: Sua margem atual já está acima do impacto da reforma.`}
+                        : `Nesta simulação, a carga estimada do regime pleno não exige reajuste de preço para preservar a margem atual.`}
                     </span>
                   </div>
                 </div>
@@ -2080,7 +2079,7 @@ export default function App() {
                     >
                       <ShieldCheck size={18} color="var(--accent)" />
                       <h3 style={{ fontSize: "1.02rem", fontWeight: 700 }}>
-                        Trilha Imutável: {selectedCompany.corporate_name}
+                        Histórico de auditorias: {selectedCompany.corporate_name}
                       </h3>
                     </div>
                     <span
@@ -2405,7 +2404,7 @@ export default function App() {
                         }}
                       >
                         {Math.round(
-                          ((roiClients * 0.1 * roiPrice) / 797) * 100,
+                          (((roiClients * 0.1 * roiPrice) - 797) / 797) * 100,
                         )}
                         %
                       </div>
@@ -2437,7 +2436,7 @@ export default function App() {
                     marginBottom: "0.6rem",
                   }}
                 >
-                  Proteja a margem de cada operação com auditoria certificada
+                  Proteja a margem de cada operação com simulação auditável
                 </h2>
                 <p
                   style={{
@@ -2659,7 +2658,7 @@ export default function App() {
             className="mono"
             style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}
           >
-            Gatekeeper Zero-Erro • Trilha Imutável SHA-256
+            Estimativas para planejamento tributário • Valide com seu contador • Hash SHA-256 reproduzível
           </span>
         </div>
       </footer>
