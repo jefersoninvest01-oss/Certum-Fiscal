@@ -10,6 +10,7 @@ import {
   Briefcase,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../supabaseClient';
+import { normalizeOrganization } from '../supabaseMapping';
 
 const labelStyle = { display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.4rem', color: 'var(--text-main)' };
 const inputStyle = { width: '100%', padding: '0.6rem 0.85rem 0.6rem 2.25rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-medium)', background: '#ffffff', color: 'var(--text-main)', fontSize: '0.875rem', outline: 'none', fontFamily: 'inherit' };
@@ -75,8 +76,8 @@ export default function AuthScreen({
         let orgRecord = null;
 
         if (userId) {
-          const { data: createdOrg, error: orgError } = await supabase.from('tax_organizations').insert([{ owner_id: userId, name: orgName.trim(), account_type: accountType, plan_tier: selectedPlan, subscription_status: 'TRIAL_7_DAYS' }]).select().single();
-          if (!orgError && createdOrg) orgRecord = createdOrg;
+          const { data: createdOrg, error: orgError } = await supabase.from('tax_organizations').insert([{ owner_id: userId, nome_fantasia: orgName.trim(), tipo_perfil: accountType, plano_atual: selectedPlan, subscription_status: 'TRIAL_7_DAYS' }]).select().single();
+          if (!orgError && createdOrg) orgRecord = normalizeOrganization(createdOrg);
         }
 
         onAuthSuccess({ user: authData.user, organization: orgRecord || { id: null, name: orgName.trim(), plan_tier: selectedPlan, trial_days_left: 7 } });
@@ -89,12 +90,12 @@ export default function AuthScreen({
 
         if (userId) {
           const { data: existingOrg } = await supabase.from('tax_organizations').select('*').eq('owner_id', userId).limit(1).maybeSingle();
-          if (existingOrg) orgRecord = existingOrg;
+          if (existingOrg) orgRecord = normalizeOrganization(existingOrg);
           if (!orgRecord) {
             const meta = loginData.user.user_metadata || {};
-            const { data: createdOrg, error: orgError } = await supabase.from('tax_organizations').insert([{ owner_id: userId, name: meta.org_name || 'Minha Organização', account_type: meta.account_type || accountType, plan_tier: meta.plan_tier || selectedPlan, subscription_status: 'TRIAL_7_DAYS' }]).select().single();
+            const { data: createdOrg, error: orgError } = await supabase.from('tax_organizations').insert([{ owner_id: userId, nome_fantasia: meta.org_name || 'Minha Organização', tipo_perfil: meta.account_type || accountType, plano_atual: meta.plan_tier || selectedPlan, subscription_status: 'TRIAL_7_DAYS' }]).select().single();
             if (orgError) throw new Error(`Login ok, mas não consegui criar sua organização: ${orgError.message}`);
-            orgRecord = createdOrg;
+            orgRecord = normalizeOrganization(createdOrg);
           }
         }
 

@@ -31,13 +31,13 @@ export default function DashboardScreen({ organizationId, onNewAudit }) {
           supabase
             .from("company_cnpjs")
             .select("*")
-            .eq("organization_id", organizationId)
+            .eq("org_id", organizationId)
             .order("created_at", { ascending: false }),
           supabase
             .from("audit_trail_events")
             .select("*")
             .eq("org_id", organizationId)
-            .order("criado_em", { ascending: false })
+            .order("created_at", { ascending: false })
             .limit(50),
         ]);
 
@@ -81,32 +81,32 @@ export default function DashboardScreen({ organizationId, onNewAudit }) {
   const auditHistory = dadosAtuais ? resultado.auditHistory : [];
 
   const totalFaturamento = auditHistory.reduce(
-    (acc, ev) => acc + (ev.metadados?.preco_sugerido || 0),
+    (acc, ev) => acc + ((ev.details || ev.metadados)?.preco_sugerido || 0),
     0
   );
   const totalCargaAtual = auditHistory.reduce(
-    (acc, ev) => acc + (ev.metadados?.carga_atual || 0),
+    (acc, ev) => acc + ((ev.details || ev.metadados)?.carga_atual || 0),
     0
   );
   const totalCargaFutura = auditHistory.reduce(
-    (acc, ev) => acc + (ev.metadados?.carga_futura || 0),
+    (acc, ev) => acc + ((ev.details || ev.metadados)?.carga_futura || 0),
     0
   );
   const exposicaoAdicional = totalCargaFutura - totalCargaAtual;
 
   const porCnpj = {};
   auditHistory.forEach((ev) => {
-    const cnpj = ev.metadados?.company_cnpj;
+    const cnpj = (ev.details || ev.metadados)?.company_cnpj;
     if (!cnpj) return;
     if (!porCnpj[cnpj]) {
       porCnpj[cnpj] = {
         cnpj,
         exposicao: 0,
-        emitente: ev.metadados?.emitente || "Desconhecido",
+        emitente: (ev.details || ev.metadados)?.emitente || "Desconhecido",
       };
     }
     porCnpj[cnpj].exposicao +=
-      (ev.metadados?.carga_futura || 0) - (ev.metadados?.carga_atual || 0);
+      ((ev.details || ev.metadados)?.carga_futura || 0) - ((ev.details || ev.metadados)?.carga_atual || 0);
   });
 
   const topClientesRisco = Object.values(porCnpj)
@@ -295,17 +295,17 @@ export default function DashboardScreen({ organizationId, onNewAudit }) {
               <tbody>
                 {ultimasAuditorias.map((ev) => {
                   const exposicao =
-                    (ev.metadados?.carga_futura || 0) - (ev.metadados?.carga_atual || 0);
+                    ((ev.details || ev.metadados)?.carga_futura || 0) - ((ev.details || ev.metadados)?.carga_atual || 0);
                   return (
                     <tr key={ev.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
                       <td style={{ padding: "0.75rem 0.5rem", color: "var(--text-secondary)" }}>
-                        {new Date(ev.criado_em).toLocaleString("pt-BR")}
+                        {new Date((ev.created_at || ev.criado_em)).toLocaleString("pt-BR")}
                       </td>
                       <td style={{ padding: "0.75rem 0.5rem", fontWeight: 600 }}>
-                        #{ev.metadados?.nfe_number || "S/N"}
+                        #{(ev.details || ev.metadados)?.nfe_number || "S/N"}
                       </td>
                       <td style={{ padding: "0.75rem 0.5rem" }}>
-                        {ev.metadados?.emitente || "Desconhecido"}
+                        {(ev.details || ev.metadados)?.emitente || "Desconhecido"}
                       </td>
                       <td style={{ padding: "0.75rem 0.5rem", fontWeight: 700, color: "var(--danger)" }}>
                         {formatBRLFromCents(exposicao)}

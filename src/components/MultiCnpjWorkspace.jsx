@@ -9,6 +9,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../supabaseClient';
+import { normalizeCompany } from '../supabaseMapping';
 
 const DEMO_COMPANIES = [
   {
@@ -75,6 +76,7 @@ const inputStyle = {
 
 export default function MultiCnpjWorkspace({
   organizationId,
+  userId,
   selectedCompany,
   onSelectCompany,
 }) {
@@ -120,15 +122,16 @@ export default function MultiCnpjWorkspace({
       const { data, error } = await supabase
         .from('company_cnpjs')
         .select('*')
-        .eq('organization_id', organizationId)
+        .eq('org_id', organizationId)
         .order('created_at', { ascending: false });
 
       if (!active) return;
       setLoading(false);
 
       if (!error && Array.isArray(data)) {
-        setCompanies(data);
-        if (data.length > 0 && !selectedCompanyRef.current) onSelectCompanyRef.current?.(data[0]);
+        const normalized = data.map(normalizeCompany);
+        setCompanies(normalized);
+        if (data.length > 0 && !selectedCompanyRef.current) onSelectCompanyRef.current?.(normalized[0]);
         if (data.length === 0) setFeedback('Nenhum CNPJ cadastrado ainda nesta conta. Cadastre o primeiro para salvar na nuvem.');
       } else if (error) {
         setFeedback(`Não foi possível carregar seus CNPJs: ${error.message}`);
@@ -163,18 +166,19 @@ export default function MultiCnpjWorkspace({
       default_credit_ratio: Number(formData.default_credit_ratio) / 100,
     };
 
-    if (isSupabaseConfigured && supabase && organizationId) {
+    if (isSupabaseConfigured && supabase && organizationId && userId) {
       setLoading(true);
       const { data, error } = await supabase
         .from('company_cnpjs')
         .insert([
           {
-            organization_id: organizationId,
+            org_id: organizationId,
+            user_id: userId,
             cnpj: newRecord.cnpj,
-            corporate_name: newRecord.corporate_name,
-            tax_regime: newRecord.tax_regime,
+            razao_social: newRecord.corporate_name,
+            regime_tributario: newRecord.tax_regime.toLowerCase(),
             uf: newRecord.uf,
-            default_credit_ratio: newRecord.default_credit_ratio,
+            credito_padrao: newRecord.default_credit_ratio,
           },
         ])
         .select()
@@ -187,8 +191,9 @@ export default function MultiCnpjWorkspace({
         return;
       }
       if (data) {
-        setCompanies((prev) => [data, ...prev]);
-        onSelectCompany(data);
+        const normalized = normalizeCompany(data);
+        setCompanies((prev) => [normalized, ...prev.filter((c) => !String(c.id).startsWith('demo-'))]);
+        onSelectCompany(normalized);
       }
     } else {
       setCompanies((prev) => { const updated=[newRecord, ...prev]; try { localStorage.setItem('certum-demo-companies', JSON.stringify(updated)); } catch {} return updated; });

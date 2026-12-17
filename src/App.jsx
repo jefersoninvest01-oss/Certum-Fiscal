@@ -44,6 +44,7 @@ import AuthScreen from "./components/AuthScreen";
 import FloatingAIAssistant from "./components/FloatingAIAssistant";
 import DashboardScreen from "./components/DashboardScreen";
 import { supabase, isSupabaseConfigured } from "./supabaseClient";
+import { normalizeOrganization, normalizeAuditEvent } from "./supabaseMapping";
 
 const navLinkStyle = {
   color: "var(--text-secondary)",
@@ -210,11 +211,12 @@ export default function App() {
             id: crypto.randomUUID ? crypto.randomUUID() : `temp-${Date.now()}`,
             user_id: currentUserId,
             org_id: currentOrgId,
-            tipo_evento: "AUDITORIA_NFE",
-            chave_nfe: parsed.accessKey,
-            hash_sha256: gatekeeper.signatureHash,
-            regras_validadas: gatekeeper.passedCount || 14,
-            metadados: {
+            action: "AUDITORIA_NFE",
+            integrity_hash: gatekeeper.signatureHash,
+            user_email: sessionData?.user?.email || null,
+            details: {
+              chave_nfe: parsed.accessKey,
+              regras_validadas: gatekeeper.passedCount || 14,
               nfe_number: parsed.ide?.nNF,
               emitente: parsed.emitter.name,
               carga_atual: taxes.summary.totalCurrentTaxCents,
@@ -222,10 +224,9 @@ export default function App() {
               preco_sugerido: finance.pricing.suggestedTotalPriceCents,
               company_cnpj: selectedCnpj,
             },
-            criado_em: new Date().toISOString(),
           };
 
-          setAuditHistory((prev) => [newEvent, ...prev]);
+          setAuditHistory((prev) => [normalizeAuditEvent(newEvent), ...prev]);
 
           try {
             await supabase.from("audit_trail_events").insert([newEvent]);
@@ -278,7 +279,7 @@ export default function App() {
         if (active)
           setSessionData({
             user,
-            organization: org || { id: null, name: user.email },
+            organization: normalizeOrganization(org) || { id: null, name: user.email },
           });
       }
     })();
@@ -300,7 +301,7 @@ export default function App() {
           if (active)
             setSessionData({
               user: session.user,
-              organization: org || { id: null, name: session.user.email },
+              organization: normalizeOrganization(org) || { id: null, name: session.user.email },
             });
         });
     });
@@ -323,7 +324,7 @@ export default function App() {
         const { data } = await supabase
           .from("company_cnpjs")
           .select("id")
-          .eq("organization_id", orgId)
+          .eq("org_id", orgId)
           .limit(1);
 
         if (active && Array.isArray(data) && data.length > 0) {
@@ -351,11 +352,11 @@ export default function App() {
         .from("audit_trail_events")
         .select("*")
         .eq("user_id", currentUserId)
-        .order("criado_em", { ascending: false })
+        .order("created_at", { ascending: false })
         .limit(20);
 
       if (!error && data) {
-        const filtered = data.filter(
+        const filtered = data.map(normalizeAuditEvent).filter(
           (event) =>
             event.metadados && event.metadados.company_cnpj === cnpjToLoad,
         );
@@ -2046,6 +2047,7 @@ export default function App() {
             <section id="workspace-cnpj">
               <MultiCnpjWorkspace
                 organizationId={currentOrgId}
+                userId={currentUserId}
                 selectedCompany={selectedCompany}
                 onSelectCompany={handleCompanyChange}
               />
