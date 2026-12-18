@@ -1,5 +1,6 @@
 import { FileCode2, Printer, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { formatBRLFromCents } from "../engine/xmlParser";
+import { escapeHtml } from "../security";
 
 
 export default function ExecutiveReport({
@@ -21,7 +22,7 @@ export default function ExecutiveReport({
 
 
   const handleExportCSV = () => {
-    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const esc = (v) => { const s = String(v ?? ''); const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s; return `"${safe.replace(/"/g, '""')}"`; };
     const rows = [
       ['NF-e', parsedNFe.ide.nNF], ['Emitente', parsedNFe.emitter.name], ['CNPJ emitente', parsedNFe.emitter.cnpj],
       ['Carga atual (centavos)', taxAnalysis.summary.totalCurrentTaxCents],
@@ -34,7 +35,7 @@ export default function ExecutiveReport({
     ];
     const blob = new Blob(['\uFEFF' + rows.map((r) => r.map(esc).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob); const a = document.createElement('a');
-    a.href = url; a.download = `certum-nfe-${parsedNFe.ide.nNF}.csv`; document.body.appendChild(a); a.click(); a.remove();
+    a.href = url; a.download = `certum-nfe-${escapeHtml(parsedNFe.ide.nNF)}.csv`; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
@@ -92,28 +93,28 @@ export default function ExecutiveReport({
         <div class="company-info">
           <h2>CERTUM FISCAL</h2>
           <p>Auditoria Institucional Determinística</p>
-          <p>Emitido por: <strong>${selectedCompany?.corporate_name || "Certum Fiscal"}</strong></p>
+          <p>Emitido por: <strong>${escapeHtml(selectedCompany?.corporate_name || "Certum Fiscal")}</strong></p>
         </div>
       </div>
 
       <div class="section-title">1. Identificação da Operação</div>
       <div class="grid-2">
         <div class="data-box">
-          <p><strong>Emitente:</strong> ${parsedNFe.emitter.name}</p>
-          <p><strong>CNPJ:</strong> ${parsedNFe.emitter.cnpj}</p>
-          <p><strong>UF Origem:</strong> ${parsedNFe.emitter.uf}</p>
-          <p><strong>Regime Tributário:</strong> ${parsedNFe.emitter.regimeLabel}</p>
+          <p><strong>Emitente:</strong> ${escapeHtml(parsedNFe.emitter.name)}</p>
+          <p><strong>CNPJ:</strong> ${escapeHtml(parsedNFe.emitter.cnpj)}</p>
+          <p><strong>UF Origem:</strong> ${escapeHtml(parsedNFe.emitter.uf)}</p>
+          <p><strong>Regime Tributário:</strong> ${escapeHtml(parsedNFe.emitter.regimeLabel)}</p>
         </div>
         <div class="data-box">
-          <p><strong>Destinatário:</strong> ${parsedNFe.recipient.name}</p>
-          <p><strong>CNPJ:</strong> ${parsedNFe.recipient.cnpj}</p>
-          <p><strong>UF Destino:</strong> ${parsedNFe.recipient.uf}</p>
+          <p><strong>Destinatário:</strong> ${escapeHtml(parsedNFe.recipient.name)}</p>
+          <p><strong>CNPJ:</strong> ${escapeHtml(parsedNFe.recipient.cnpj)}</p>
+          <p><strong>UF Destino:</strong> ${escapeHtml(parsedNFe.recipient.uf)}</p>
           <p><strong>Operação:</strong> ${parsedNFe.ide.isInterstate ? "Interestadual" : "Interna"}</p>
         </div>
         <div class="data-box" style="grid-column: span 2;">
-          <p><strong>Nota Fiscal:</strong> Nº ${parsedNFe.ide.nNF} - Série ${parsedNFe.ide.serie}</p>
+          <p><strong>Nota Fiscal:</strong> Nº ${escapeHtml(parsedNFe.ide.nNF)} - Série ${escapeHtml(parsedNFe.ide.serie)}</p>
           <p><strong>Data de Emissão:</strong> ${new Date(parsedNFe.ide.dhEmi).toLocaleString("pt-BR")}</p>
-          <p><strong>Chave de Acesso:</strong> ${parsedNFe.accessKey}</p>
+          <p><strong>Chave de Acesso:</strong> ${escapeHtml(parsedNFe.accessKey)}</p>
         </div>
       </div>
 
@@ -186,8 +187,8 @@ export default function ExecutiveReport({
           <tr>
             <td>${item.nItem}</td>
             <td>
-              <strong>${item.xProd}</strong><br/>
-              <span style="font-size: 10px; color: #64748b;">NCM: ${item.ncm} | CFOP: ${item.cfop}</span>
+              <strong>${escapeHtml(item.xProd)}</strong><br/>
+              <span style="font-size: 10px; color: #64748b;">NCM: ${escapeHtml(item.ncm)} | CFOP: ${escapeHtml(item.cfop)}</span>
             </td>
             <td>${(item.classification.totalEffectiveRate * 100).toFixed(2)}%</td>
             <td class="num">${formatBRLFromCents(item.netBaseCents)}</td>
@@ -207,8 +208,8 @@ export default function ExecutiveReport({
         
         <div class="hash-box">
           <strong>AUTENTICIDADE DIGITAL GATEKEEPER (SHA-256):</strong><br/>
-          ${gatekeeperReport.signatureHash}<br/>
-          <span style="font-size: 10px; color: #10b981;">✓ Auditado em ${new Date().toLocaleString("pt-BR")} - Status: ${gatekeeperReport.badgeText}</span>
+          ${escapeHtml(gatekeeperReport.signatureHash)}<br/>
+          <span style="font-size: 10px; color: #10b981;">✓ Auditado em ${new Date().toLocaleString("pt-BR")} - Status: ${escapeHtml(gatekeeperReport.badgeText)}</span>
         </div>
       </div>
 

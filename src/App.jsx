@@ -45,6 +45,7 @@ import FloatingAIAssistant from "./components/FloatingAIAssistant";
 import DashboardScreen from "./components/DashboardScreen";
 import { supabase, isSupabaseConfigured } from "./supabaseClient";
 import { normalizeOrganization, normalizeAuditEvent } from "./supabaseMapping";
+import { cleanText, isValidCnpjFormat, validateXmlFile, MAX_BATCH_XML_FILES, MAX_BATCH_XML_BYTES } from "./security";
 
 const navLinkStyle = {
   color: "var(--text-secondary)",
@@ -387,10 +388,9 @@ export default function App() {
   function handleFileUpload(file) {
     if (!file) return;
     setParseError("");
-    if (!file.name.toLowerCase().endsWith(".xml")) {
-      setParseError(
-        "Por favor, selecione um arquivo válido com extensão .xml (NF-e SEFAZ).",
-      );
+    const fileError = validateXmlFile(file);
+    if (fileError) {
+      setParseError(fileError);
       return;
     }
     const reader = new FileReader();
@@ -398,7 +398,7 @@ export default function App() {
       const content = event.target?.result;
       if (typeof content === "string") {
         setActiveSampleId("custom-upload");
-        setSourceLabel(`Arquivo Real: ${file.name}`);
+        setSourceLabel(`Arquivo Real: ${cleanText(file.name, 160)}`);
         setActiveXmlText(content);
       } else {
         setParseError("Não foi possível ler o conteúdo do arquivo.");
@@ -416,14 +416,24 @@ export default function App() {
     setParseError("");
 
     const results = [];
-    const filesArray = Array.from(files);
+    const filesArray = Array.from(files).slice(0, MAX_BATCH_XML_FILES);
+    let totalBytes = 0;
 
     for (const file of filesArray) {
-      if (!file.name.toLowerCase().endsWith(".xml")) continue;
+      const fileError = validateXmlFile(file);
+      if (fileError) {
+        results.push({ fileName: cleanText(file.name, 160), error: fileError, status: "ERRO" });
+        continue;
+      }
+      totalBytes += file.size;
+      if (totalBytes > MAX_BATCH_XML_BYTES) {
+        results.push({ fileName: cleanText(file.name, 160), error: "Lote muito grande. O limite é 50 MB por envio.", status: "ERRO" });
+        continue;
+      }
 
       try {
         const text = await file.text();
-        const parsed = parseNFeXML(text, file.name);
+        const parsed = parseNFeXML(text, cleanText(file.name, 160));
 
         const regimeForEngine =
           selectedCompany?.tax_regime === "SIMPLES" ||
@@ -444,7 +454,7 @@ export default function App() {
         });
 
         results.push({
-          fileName: file.name,
+          fileName: cleanText(file.name, 160),
           parsed,
           taxes,
           finance,
@@ -453,8 +463,8 @@ export default function App() {
         });
       } catch (err) {
         results.push({
-          fileName: file.name,
-          error: err.message,
+          fileName: cleanText(file.name, 160),
+          error: cleanText(err.message, 300),
           status: "ERRO",
         });
       }
@@ -497,7 +507,7 @@ export default function App() {
 
   async function processPayment(e) {
     e.preventDefault();
-    if (checkoutCnpj.replace(/\D/g, "").length !== 14) {
+    if (!isValidCnpjFormat(checkoutCnpj)) {
       alert("Por favor, insira um CNPJ válido com 14 dígitos.");
       return;
     }

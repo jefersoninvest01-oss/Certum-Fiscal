@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../supabaseClient';
 import { normalizeCompany } from '../supabaseMapping';
+import { cleanText, isValidCnpjFormat } from '../security';
 
 const DEMO_COMPANIES = [
   {
@@ -147,23 +148,29 @@ export default function MultiCnpjWorkspace({
   async function handleAddCompany(e) {
     e.preventDefault();
     const cleanDigits = formData.cnpj.replace(/\D/g, '');
-    if (cleanDigits.length !== 14) {
+    if (!isValidCnpjFormat(cleanDigits)) {
       setFeedback('Informe um CNPJ válido com 14 dígitos.');
       return;
     }
-    if (!formData.corporate_name.trim()) {
+    const cleanCorporateName = cleanText(formData.corporate_name, 160);
+    if (!cleanCorporateName) {
       setFeedback('Informe a Razão Social da empresa.');
       return;
     }
+    const allowedRegimes = ['SIMPLES', 'LUCRO_PRESUMIDO', 'LUCRO_REAL'];
+    const safeRegime = allowedRegimes.includes(formData.tax_regime) ? formData.tax_regime : 'LUCRO_REAL';
+    const safeUf = /^[A-Z]{2}$/.test(String(formData.uf || '').toUpperCase()) ? String(formData.uf).toUpperCase() : 'BA';
+    const creditRaw = Number(formData.default_credit_ratio);
+    const safeCredit = Number.isFinite(creditRaw) ? Math.min(100, Math.max(0, creditRaw)) : 35;
 
     const newRecord = {
       id: `local-${Date.now()}`,
       organization_id: organizationId || null,
       cnpj: formatCnpjMask(cleanDigits),
-      corporate_name: formData.corporate_name.trim().toUpperCase(),
-      tax_regime: formData.tax_regime,
-      uf: formData.uf.toUpperCase(),
-      default_credit_ratio: Number(formData.default_credit_ratio) / 100,
+      corporate_name: cleanCorporateName.toUpperCase(),
+      tax_regime: safeRegime,
+      uf: safeUf,
+      default_credit_ratio: safeCredit / 100,
     };
 
     if (isSupabaseConfigured && supabase && organizationId && userId) {
@@ -229,10 +236,10 @@ export default function MultiCnpjWorkspace({
   }
 
   const filteredCompanies = companies.filter((item) => {
-    const q = searchTerm.toLowerCase();
+    const q = cleanText(searchTerm, 120).toLowerCase();
     return (
-      item.corporate_name.toLowerCase().includes(q) ||
-      item.cnpj.includes(q)
+      String(item.corporate_name || '').toLowerCase().includes(q) ||
+      String(item.cnpj || '').includes(q)
     );
   });
 

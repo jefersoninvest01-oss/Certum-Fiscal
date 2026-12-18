@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../supabaseClient';
 import { normalizeOrganization } from '../supabaseMapping';
+import { cleanText, normalizeEmail, isValidEmail, checkRateLimit } from '../security';
 
 const labelStyle = { display: 'block', fontSize: '0.8rem', fontWeight: 600, marginBottom: '0.4rem', color: 'var(--text-main)' };
 const inputStyle = { width: '100%', padding: '0.6rem 0.85rem 0.6rem 2.25rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-medium)', background: '#ffffff', color: 'var(--text-main)', fontSize: '0.875rem', outline: 'none', fontFamily: 'inherit' };
@@ -38,12 +39,28 @@ export default function AuthScreen({
     setErrorMsg('');
     setInfoMsg('');
 
-    if (!email.trim() || !password.trim()) {
+    const cleanEmail = normalizeEmail(email);
+    const cleanOrgName = cleanText(orgName, 120);
+
+    if (!cleanEmail || !password) {
       setErrorMsg('Preencha seu e-mail corporativo e senha.');
       return;
     }
+    if (!isValidEmail(cleanEmail)) {
+      setErrorMsg('Informe um e-mail válido.');
+      return;
+    }
+    if (password.length < 6 || password.length > 128) {
+      setErrorMsg('A senha deve ter entre 6 e 128 caracteres.');
+      return;
+    }
+    const limit = checkRateLimit(mode === 'signup' ? 'auth-signup' : 'auth-login', mode === 'signup' ? 3 : 8, 10 * 60 * 1000);
+    if (!limit.allowed) {
+      setErrorMsg(`Muitas tentativas. Aguarde ${limit.waitMin} min e tente novamente.`);
+      return;
+    }
 
-    if (mode === 'signup' && !orgName.trim()) {
+    if (mode === 'signup' && !cleanOrgName) {
       setErrorMsg('Informe o nome da sua empresa ou escritório contábil.');
       return;
     }
@@ -55,8 +72,8 @@ export default function AuthScreen({
       setTimeout(() => {
         setLoading(false);
         onAuthSuccess({
-          user: { id: 'demo-user', email: email.trim() },
-          organization: { id: 'demo-org-id', name: orgName.trim() || 'Organização Demo', plan_tier: selectedPlan, trial_days_left: 7 },
+          user: { id: 'demo-user', email: cleanEmail },
+          organization: { id: 'demo-org-id', name: cleanOrgName || 'Organização Demo', plan_tier: selectedPlan, trial_days_left: 7 },
         });
       }, 450);
       return;
@@ -64,7 +81,7 @@ export default function AuthScreen({
 
     try {
       if (mode === 'signup') {
-        const { data: authData, error: signUpError } = await supabase.auth.signUp({ email: email.trim(), password, options: { data: { org_name: orgName.trim(), account_type: accountType, plan_tier: selectedPlan } } });
+        const { data: authData, error: signUpError } = await supabase.auth.signUp({ email: cleanEmail, password, options: { data: { org_name: cleanOrgName, account_type: accountType, plan_tier: selectedPlan } } });
         if (signUpError) throw signUpError;
 
         if (!authData?.session) {
@@ -76,13 +93,13 @@ export default function AuthScreen({
         let orgRecord = null;
 
         if (userId) {
-          const { data: createdOrg, error: orgError } = await supabase.from('tax_organizations').insert([{ owner_id: userId, nome_fantasia: orgName.trim(), tipo_perfil: accountType === 'EMPRESA' ? 'empresa' : 'contabilidade', plano_atual: selectedPlan, subscription_status: 'TRIAL_7_DAYS' }]).select().single();
+          const { data: createdOrg, error: orgError } = await supabase.from('tax_organizations').insert([{ owner_id: userId, nome_fantasia: cleanOrgName, tipo_perfil: accountType === 'EMPRESA' ? 'empresa' : 'contabilidade', plano_atual: selectedPlan, subscription_status: 'TRIAL_7_DAYS' }]).select().single();
           if (!orgError && createdOrg) orgRecord = normalizeOrganization(createdOrg);
         }
 
-        onAuthSuccess({ user: authData.user, organization: orgRecord || { id: null, name: orgName.trim(), plan_tier: selectedPlan, trial_days_left: 7 } });
+        onAuthSuccess({ user: authData.user, organization: orgRecord || { id: null, name: cleanOrgName, plan_tier: selectedPlan, trial_days_left: 7 } });
       } else {
-        const { data: loginData, error: loginError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        const { data: loginData, error: loginError } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
         if (loginError) throw loginError;
 
         const userId = loginData?.user?.id;
@@ -143,7 +160,7 @@ export default function AuthScreen({
                 <label htmlFor="orgName" style={labelStyle}>{accountType === 'CONTABILIDADE' ? 'Nome do Escritório de Contabilidade' : 'Razão Social ou Nome Fantasia'}</label>
                 <div style={{ position: 'relative' }}>
                   <Building size={16} color="var(--text-muted)" style={iconPosStyle} aria-hidden="true" />
-                  <input id="orgName" name="orgName" type="text" value={orgName} onChange={(e) => setOrgName(e.target.value)} placeholder={accountType === 'CONTABILIDADE' ? 'Ex: Contabilidade Silva & Associados' : 'Ex: Indústria Bahia Ltda'} style={inputStyle} required />
+                  <input id="orgName" name="orgName" type="text" value={orgName} onChange={(e) => setOrgName(e.target.value)} placeholder={accountType === 'CONTABILIDADE' ? 'Ex: Contabilidade Silva & Associados' : 'Ex: Indústria Bahia Ltda'} maxLength={120} style={inputStyle} required />
                 </div>
               </div>
             </>
@@ -159,7 +176,7 @@ export default function AuthScreen({
             <label htmlFor="password" style={labelStyle}>Senha</label>
             <div style={{ position: 'relative' }}>
               <Lock size={16} color="var(--text-muted)" style={iconPosStyle} aria-hidden="true" />
-              <input id="password" name="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mínimo 6 caracteres" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} minLength={6} style={inputStyle} required />
+              <input id="password" name="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mínimo 6 caracteres" maxLength={128} autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} minLength={6} style={inputStyle} required />
             </div>
           </div>
           <button type="submit" className="btn btn-primary" disabled={loading} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem', padding: '0.7rem 1rem', fontSize: '0.9rem', fontWeight: 700, marginTop: '0.25rem', opacity: loading ? 0.7 : 1, cursor: loading ? 'not-allowed' : 'pointer', width: '100%' }}>

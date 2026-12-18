@@ -13,6 +13,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "../supabaseClient";
+import { cleanText, normalizeEmail, isValidEmail, checkRateLimit } from "../security";
 import { formatBRLFromCents } from "../engine/xmlParser";
 
 const WHATSAPP_BASE_URL =
@@ -285,8 +286,17 @@ export default function FloatingAIAssistant({
 
   async function handleWeb3FormsSubmit(e) {
     e.preventDefault();
-    if (!contactName.trim() || !contactEmail.trim() || !contactMessage.trim())
+    const safeName = cleanText(contactName, 120);
+    const safeEmail = normalizeEmail(contactEmail);
+    const safeMessage = cleanText(contactMessage, 2000);
+    if (!safeName || !isValidEmail(safeEmail) || !safeMessage) {
+      setEmailSentError(true);
       return;
+    }
+    if (!checkRateLimit('contact-form', 3, 10 * 60 * 1000).allowed) {
+      setEmailSentError(true);
+      return;
+    }
 
     setSendingEmail(true);
     setEmailSentError(false);
@@ -304,11 +314,12 @@ export default function FloatingAIAssistant({
         },
         body: JSON.stringify({
           access_key: WEB3FORMS_ACCESS_KEY,
-          subject: `Suporte Certum Fiscal — ${contactName.trim()}`,
+          subject: `Suporte Certum Fiscal — ${safeName}`,
           from_name: "Certum Fiscal IA Assistant",
-          name: contactName.trim(),
-          email: contactEmail.trim(),
-          message: `${contactMessage.trim()}\n\n--- Contexto ---\nNF-e Aberta: ${nfeContext}`,
+          name: safeName,
+          email: safeEmail,
+          message: `${safeMessage}\n\n--- Contexto ---\nNF-e Aberta: ${cleanText(nfeContext, 200)}`,
+          botcheck: "",
         }),
       });
 
@@ -603,6 +614,7 @@ export default function FloatingAIAssistant({
                 <input
                   type="text"
                   placeholder="Seu nome"
+                  maxLength={120}
                   required
                   value={contactName}
                   onChange={(e) => setContactName(e.target.value)}
@@ -611,6 +623,7 @@ export default function FloatingAIAssistant({
                 <input
                   type="email"
                   placeholder="Seu e-mail corporativo"
+                  maxLength={254}
                   required
                   value={contactEmail}
                   onChange={(e) => setContactEmail(e.target.value)}
@@ -618,6 +631,7 @@ export default function FloatingAIAssistant({
                 />
                 <textarea
                   placeholder="Como podemos te ajudar?"
+                  maxLength={2000}
                   required
                   rows={2}
                   value={contactMessage}

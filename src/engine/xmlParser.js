@@ -1,8 +1,10 @@
+import { assertSafeXmlText, cleanText } from '../security';
+
 export function toCents(valueStr) {
   if (!valueStr) return 0;
   const normalized = String(valueStr).trim().replace(',', '.');
   const num = Number(normalized);
-  if (Number.isNaN(num)) return 0;
+  if (!Number.isFinite(num)) return 0;
   return Math.round(num * 100);
 }
 
@@ -17,7 +19,7 @@ export function formatBRLFromCents(cents) {
 function getTagText(parent, tagName) {
   if (!parent) return '';
   const el = parent.getElementsByTagName(tagName)[0];
-  return el ? el.textContent.trim() : '';
+  return el ? cleanText(el.textContent, 500) : '';
 }
 
 function parseItemCurrentTaxes(impostoNode) {
@@ -46,9 +48,8 @@ function parseItemCurrentTaxes(impostoNode) {
 }
 
 export function parseNFeXML(xmlString, sourceLabel = 'Upload XML') {
-  if (!xmlString || typeof xmlString !== 'string') {
-    throw new Error('Conteúdo XML vazio ou inválido.');
-  }
+  assertSafeXmlText(xmlString);
+  sourceLabel = cleanText(sourceLabel, 160) || 'Upload XML';
 
   const parser = new DOMParser();
   const doc = parser.parseFromString(xmlString, 'application/xml');
@@ -85,6 +86,9 @@ export function parseNFeXML(xmlString, sourceLabel = 'Upload XML') {
   const destUf = getTagText(dest, 'UF') || emitUf;
 
   const detNodes = Array.from(infNFe.getElementsByTagName('det'));
+  if (detNodes.length > 1000) {
+    throw new Error('NF-e com itens demais para auditoria segura (limite de 1.000 itens).');
+  }
   if (detNodes.length === 0) {
     throw new Error('A NF-e não possui itens (<det>) para auditar.');
   }
@@ -105,7 +109,8 @@ export function parseNFeXML(xmlString, sourceLabel = 'Upload XML') {
     const ncm = getTagText(prod, 'NCM').replace(/\D/g, '').padEnd(8, '0').slice(0, 8);
     const cfop = getTagText(prod, 'CFOP').replace(/\D/g, '');
     const uCom = getTagText(prod, 'uCom') || 'UN';
-    const qCom = Number(getTagText(prod, 'qCom') || '1');
+    const qComRaw = Number(getTagText(prod, 'qCom') || '1');
+    const qCom = Number.isFinite(qComRaw) && qComRaw > 0 ? Math.min(qComRaw, 1e9) : 1;
 
     const vUnComCents = toCents(getTagText(prod, 'vUnCom'));
     const vProdCents = toCents(getTagText(prod, 'vProd'));
