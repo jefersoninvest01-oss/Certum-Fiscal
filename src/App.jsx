@@ -2643,6 +2643,10 @@ export default function App() {
           >
             Estimativas para planejamento tributário • Valide com seu contador • Hash SHA-256 reproduzível
           </span>
+          <nav aria-label="Documentos legais" style={{ display: "flex", flexWrap: "wrap", gap: "1rem" }}>
+            <a href="/termos.html">Termos de Uso</a>
+            <a href="/privacidade.html">Privacidade e LGPD</a>
+          </nav>
         </div>
       </footer>
 
@@ -3005,6 +3009,9 @@ export default function App() {
                   }}
                 >
                   <ShieldCheck size={14} /> Ambiente criptografado e seguro
+                </p>
+                <p style={{ textAlign: "center", fontSize: "0.78rem", color: "#64748b", marginTop: "0.75rem" }}>
+                  Ao continuar, você aceita os <a href="/termos.html" target="_blank" rel="noreferrer">Termos de Uso</a> e a <a href="/privacidade.html" target="_blank" rel="noreferrer">Política de Privacidade</a>. Simulações são estimadas e devem ser validadas com seu contador.
                 </p>
               </form>
             </div>
