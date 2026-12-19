@@ -69,9 +69,11 @@ body,
 }
 
 .container {
-  width: 96% !important;
-  max-width: 1800px !important;
+  width: 100% !important;
+  max-width: 1240px !important;
   margin: 0 auto !important;
+  padding-left: 24px !important;
+  padding-right: 24px !important;
 }
 
 .mono {
