@@ -2551,6 +2551,29 @@ export default function App() {
               </div>
             </section>
 
+            {/* PARA O CONTADOR */}
+            <section aria-labelledby="para-contador" style={{ marginTop: "2rem", background: "#ffffff", border: "1px solid var(--border-light)", borderRadius: "var(--radius-lg)", padding: "1.75rem" }}>
+              <span style={{ color: "var(--accent)", fontSize: "0.78rem", fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase" }}>Feito para o escritório contábil</span>
+              <h3 id="para-contador" style={{ fontSize: "1.45rem", fontWeight: 800, marginTop: "0.35rem" }}>Contador, veja sua carteira inteira antes da Reforma bater na porta</h3>
+              <p style={{ color: "var(--text-secondary)", marginTop: "0.5rem", maxWidth: "760px" }}>Em minutos você organiza os clientes, roda o raio-X da Reforma e chega na reunião com número, laudo e próximo passo — sem planilha solta e sem prometer o que a lei ainda vai regulamentar.</p>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: "1rem", marginTop: "1.25rem" }}>
+                {[
+                  ["Carteira Multi-CNPJ", "Todos os clientes num workspace só, com regime, UF e crédito padrão por empresa."],
+                  ["Raio-X da Reforma", "Simulação estimada de hoje contra a virada, para priorizar quem precisa de atenção primeiro."],
+                  ["Laudo para o cliente", "Relatório apresentável com hash reproduzível, para você explicar impacto e vender adequação."],
+                  ["IA dentro do sistema", "Assistente para tirar dúvida do cliente e da equipe sem sair da tela."],
+                  ["Segurança em camadas", "Dados separados por conta, validação de XML e checkout oficial Mercado Pago."],
+                  ["Ativação automática", "Pagou, o plano libera sozinho por 30 dias. Termos e privacidade claros no rodapé."],
+                ].map(([titulo, texto]) => (
+                  <article key={titulo} style={{ border: "1px solid var(--border-light)", borderRadius: "12px", padding: "1rem" }}>
+                    <h4 style={{ fontWeight: 800, marginBottom: "0.35rem" }}>{titulo}</h4>
+                    <p style={{ color: "var(--text-secondary)", fontSize: "0.9rem" }}>{texto}</p>
+                  </article>
+                ))}
+              </div>
+              <p style={{ color: "var(--text-muted)", fontSize: "0.82rem", marginTop: "1rem" }}>Simulação estimada para planejamento. A palavra final continua sendo a sua, contador: valide com a NF-e real do cliente.</p>
+            </section>
+
             {/* 8. PARCERIA ESTRATÉGICA */}
             <div
               style={{
