@@ -38,6 +38,7 @@ import { simulatePricingAndCashflow } from "./engine/pricingAndCashflow";
 import { runZeroErrorGatekeeper } from "./engine/auditValidator";
 
 import MultiCnpjWorkspace from "./components/MultiCnpjWorkspace";
+import { iniciarCheckoutAutomatico } from "./checkout";
 import CertumAIAuditor from "./components/CertumAIAuditor";
 import ExecutiveReport from "./components/ExecutiveReport";
 import AuthScreen from "./components/AuthScreen";
@@ -515,44 +516,9 @@ export default function App() {
     setIsProcessing(true);
 
     try {
-      const planPriceNumber = parseFloat(
-        checkoutPlan.price
-          .replace("R$ ", "")
-          .replace(/\./g, "")
-          .replace(",", "."),
-      );
-
-      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-      const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
-      if (!supabaseUrl || !anonKey) throw new Error("Checkout ainda não configurado. Fale com a equipe para ativar o plano.");
-
-      const response = await fetch(
-        `${supabaseUrl}/functions/v1/create-mercadopago-preference`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            apikey: anonKey,
-            Authorization: `Bearer ${anonKey}`,
-          },
-          body: JSON.stringify({
-            planName: checkoutPlan.name,
-            planPrice: planPriceNumber,
-            orgId: currentOrgId || "demo-org-id",
-            userEmail: sessionData?.user?.email || "cliente@email.com",
-          }),
-        },
-      );
-
-      const data = await response.json();
-
-      if (response.ok && data.init_point) {
-        window.location.href = data.init_point;
-      } else {
-        throw new Error(
-          data.error || data.message || "Erro na resposta da Edge Function.",
-        );
-      }
+      const r = await iniciarCheckoutAutomatico(checkoutPlan.id);
+      if (r === "fallback") throw new Error("Checkout ainda não configurado. Fale com a equipe para ativar o plano.");
+      if (r === "login") throw new Error("Faça login para assinar o plano.");
     } catch (err) {
       console.error(err);
       alert("Erro ao iniciar o pagamento: " + err.message);
@@ -711,6 +677,9 @@ export default function App() {
                   {sessionData.organization?.plan_tier ? ` • ${sessionData.organization.plan_tier}` : ""}
                   {sessionData.organization?.subscription_status ? ` • ${sessionData.organization.subscription_status}` : " • Trial 7 dias"}
                 </span>
+                <button type="button" className="btn btn-outline" onClick={() => openCheckout(PLANS[0])} style={{ padding: "0.45rem 0.85rem" }}>Assinar Empresa Pro — R$ 297/mês</button>
+                <button type="button" className="btn btn-primary" onClick={() => openCheckout(PLANS[1])} style={{ padding: "0.45rem 0.85rem" }}>Assinar Escritório Contábil — R$ 797/mês</button>
+                <button type="button" className="btn btn-outline" onClick={() => openCheckout(PLANS[2])} style={{ padding: "0.45rem 0.85rem" }}>Assinar Enterprise — R$ 1.897/mês</button>
                 <button
                   type="button"
                   className="btn btn-outline"
